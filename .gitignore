@@ -1,0 +1,309 @@
+# ============================================
+# Django .gitignore - CyberClean Car
+# ============================================
+# Este arquivo garante que arquivos sensíveis,
+# temporários e desnecessários não sejam
+# commitados no repositório Git.
+# ============================================
+
+# ============================================
+# ARQUIVOS SENSÍVEIS - Senhas, Chaves, Tokens
+# ============================================
+# Nunca commitar arquivos com credenciais!
+
+# Arquivos de ambiente e configuração local
+.env
+.env.local
+.env.*.local
+*.env
+settings_local.py
+local_settings.py
+settings_secret.py
+secrets.json
+secrets.yaml
+
+# Chaves e certificados
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+id_rsa
+id_rsa.pub
+*.pub
+*.private
+
+# Tokens e credenciais
+credentials.json
+service-account.json
+*.token
+*.secret
+
+# ============================================
+# BANCO DE DADOS LOCAL
+# ============================================
+# Bancos de dados SQLite e outros locais
+
+db.sqlite3
+*.sqlite3
+*.sqlite
+*.db
+*.sql
+*.db-journal
+
+# PostgreSQL (se usado localmente)
+*.pgdump
+*.pgbackup
+
+# ============================================
+# VIRTUALENV / AMBIENTE VIRTUAL
+# ============================================
+# Ambientes virtuais Python
+
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+.virtualenv/
+virtualenv/
+.conda/
+
+# ============================================
+# ARQUIVOS DE CACHE E COMPILAÇÃO PYTHON
+# ============================================
+# Arquivos compilados e cache do Python
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+
+# ============================================
+# DJANGO ESPECÍFICO
+# ============================================
+# Arquivos gerados pelo Django
+
+# Arquivos estáticos coletados (produção)
+/staticfiles/
+/static_root/
+/media_root/
+/media/
+
+# Arquivos de migração locais (opcional - descomente se não quiser versionar)
+# */migrations/*.py
+# !*/migrations/__init__.py
+
+# Arquivos de sessão
+*.session
+
+# Arquivos de log do Django
+*.log
+logs/
+*.log.*
+
+# Arquivos temporários do Django
+*.tmp
+*.temp
+
+# ============================================
+# ARQUIVOS DO SISTEMA OPERACIONAL
+# ============================================
+# Arquivos gerados pelo sistema operacional
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+._*
+.Spotlight-V100
+.Trashes
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ============================================
+# IDEs E EDITORES
+# ============================================
+# Configurações de IDEs (opcional - mantenha se quiser compartilhar)
+
+# PyCharm
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+.vim/
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+
+# ============================================
+# ARQUIVOS DE BACKUP E TEMPORÁRIOS
+# ============================================
+# Arquivos de backup e temporários
+
+*.bak
+*.backup
+*.old
+*.orig
+*.save
+*.swp
+*.tmp
+*.temp
+*~
+.#*
+
+# ============================================
+# ARQUIVOS DE DEPLOY E PRODUÇÃO
+# ============================================
+# Arquivos relacionados a deploy
+
+# Docker
+.dockerignore
+docker-compose.override.yml
+
+# Heroku
+.heroku/
+
+# AWS
+.aws/
+
+# ============================================
+# ARQUIVOS DE DESENVOLVIMENTO
+# ============================================
+# Arquivos específicos de desenvolvimento local
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+
+# pyenv
+.python-version
+
+# pipenv
+Pipfile.lock
+
+# poetry
+poetry.lock
+
+# ============================================
+# ARQUIVOS DE LOG E MONITORAMENTO
+# ============================================
+# Logs e arquivos de monitoramento
+
+*.log
+*.log.*
+logs/
+*.out
+*.err
+
+# ============================================
+# ARQUIVOS DE TESTE
+# ============================================
+# Arquivos gerados durante testes (opcional)
+
+# .test_cache/
+# test-results/
+# .pytest_cache/
+
+# ============================================
+# NOTAS IMPORTANTES
+# ============================================
+# 
+# 1. NUNCA commite arquivos .env ou settings_local.py
+# 2. Use variáveis de ambiente para SECRET_KEY e outras configurações sensíveis
+# 3. Mantenha db.sqlite3 apenas localmente
+# 4. Revise este arquivo antes de fazer commit de arquivos grandes
+# 5. Para produção, use settings separados e variáveis de ambiente
+#
+# ============================================
