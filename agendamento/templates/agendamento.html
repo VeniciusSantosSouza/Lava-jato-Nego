@@ -1,0 +1,332 @@
+{% extends 'base.html' %}
+
+{% block title %}Agende sua Lavagem - CyberClean Car{% endblock %}
+
+{% block content %}
+<!-- Título Principal -->
+<h1 class="titulo-agendamento">Agende sua lavagem em menos de 1 minuto 🚗</h1>
+
+<!-- Formulário de Agendamento -->
+<form action="{% url 'agendamento' %}" method="POST" id="formAgendamento" class="form-agendamento">
+    {% csrf_token %}
+    
+    <!-- Mensagens -->
+    {% if messages %}
+        <div class="mensagens">
+            {% for message in messages %}
+                <div class="mensagem mensagem-{{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    
+    <!-- Campo: Nome do Cliente -->
+    <div class="form-field">
+        <label for="nomeCliente">Nome do Cliente <span>*</span></label>
+        <input 
+            type="text" 
+            id="nomeCliente" 
+            name="nome_cliente" 
+            placeholder="Digite seu nome completo" 
+            required 
+            aria-required="true"
+        >
+    </div>
+
+    <!-- Campo: WhatsApp -->
+    <div class="form-field">
+        <label for="whatsapp">WhatsApp</label>
+        <input 
+            type="tel" 
+            id="whatsapp" 
+            name="whatsapp" 
+            placeholder="(00) 00000-0000 (opcional)"
+        >
+    </div>
+
+    <div class="form-field">
+        <label for="valorLavagem">Valor da Lavagem <span>*</span></label>
+        <select id="valorLavagem" name="valor_Lavagem" required>
+            <option value="">Selecione o valor da lavagem</option>
+            <option value="50.00">R$ 50,00</option>
+            <option value="60.00">R$ 60,00</option>
+            <option value="70.00">R$ 70,00</option>
+            <option value="80.00">R$ 80,00</option>
+            <option value="90.00">R$ 90,00</option>
+            <option value="100.00">R$ 100,00</option>
+            <option value="110.00">R$ 110,00</option>
+            <option value="120.00">R$ 120,00</option>
+            <option value="130.00">R$ 130,00</option>
+            <option value="140.00">R$ 140,00</option>
+            <option value="150.00">R$ 150,00</option>
+            <option value="160.00">R$ 160,00</option>
+            <option value="170.00">R$ 170,00</option>
+            <option value="180.00">R$ 180,00</option>
+            <option value="190.00">R$ 190,00</option>
+            <option value="200.00">R$ 200,00</option>
+        </select>
+    </div>
+
+    <!-- Campo: Data -->
+    <div class="form-field">
+        <label for="dataAgendamento">Data e horário do Agendamento <span>*</span></label>
+        <input 
+            type="datetime-local" 
+            id="dataAgendamento" 
+            name="data_agendamento" 
+            required 
+            aria-required="true"
+        >
+    </div>
+
+    <!-- Botão de Submissão -->
+    <div class="form-field">
+        <button type="submit" class="btn-agendar">Agendar</button>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ============================================
+       CONTEÚDO PRINCIPAL - Centralizado
+       ============================================ */
+    .conteudo {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 3rem 1rem;
+    }
+
+    /* ============================================
+       TÍTULO PRINCIPAL - Cor laranja
+       ============================================ */
+    .titulo-agendamento {
+        color: #ff7a00;
+        font-size: 2rem;
+        font-weight: 600;
+        text-align: center;
+        margin-bottom: 2.5rem;
+        max-width: 600px;
+    }
+
+    /* ============================================
+       FORMULÁRIO - Card escuro com destaque
+       ============================================ */
+    .form-agendamento {
+        background-color: #1a1a1a;
+        padding: 2.5rem;
+        border-radius: 16px;
+        box-shadow: 0 8px 32px rgba(255, 122, 0, 0.3);
+        width: 100%;
+        max-width: 600px;
+        border: 1px solid rgba(255, 122, 0, 0.2);
+    }
+
+    /* ============================================
+       DIVS DOS CAMPOS - Espaçamento confortável
+       ============================================ */
+    .form-field {
+        margin-bottom: 1.75rem;
+    }
+
+    .form-field:last-child {
+        margin-bottom: 0;
+    }
+
+    /* ============================================
+       LABELS - Estilo claro e legível
+       ============================================ */
+    .form-field label {
+        display: block;
+        font-size: 0.95rem;
+        font-weight: 500;
+        color: #e0e0e0;
+        margin-bottom: 0.75rem;
+    }
+
+    .form-field label span {
+        color: #ff7a00;
+        font-weight: 600;
+        margin-left: 2px;
+    }
+
+    /* ============================================
+       INPUTS E SELECTS - Bordas arredondadas e tema escuro
+       ============================================ */
+    .form-field input[type="text"],
+    .form-field input[type="tel"],
+    .form-field input[type="datetime-local"],
+    .form-field select {
+        width: 100%;
+        padding: 0.875rem 1rem;
+        border: 2px solid #3d3d3d;
+        border-radius: 10px;
+        font-family: 'Poppins', sans-serif;
+        font-size: 0.95rem;
+        color: #ffffff;
+        background-color: #2d2d2d;
+        transition: all 0.3s ease;
+        height: 48px;
+    }
+
+    .form-field input::placeholder {
+        color: #888888;
+    }
+
+    .form-field input:focus,
+    .form-field select:focus {
+        outline: none;
+        border-color: #ff7a00;
+        box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.2);
+        background-color: #333333;
+    }
+
+    .form-field input[type="datetime-local"] {
+        color-scheme: dark;
+    }
+
+    /* ============================================
+       SELECT - Estilo personalizado com tema escuro
+       ============================================ */
+    .form-field select {
+        cursor: pointer;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23ff7a00' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        padding-right: 2.5rem;
+    }
+
+    .form-field select option {
+        background-color: #2d2d2d;
+        color: #ffffff;
+        padding: 0.5rem;
+    }
+
+    /* ============================================
+       BOTÃO DE AGENDAR - Cor laranja com hover destacado
+       ============================================ */
+    .btn-agendar {
+        width: 100%;
+        padding: 1.125rem;
+        background-color: #ff7a00;
+        color: #000000;
+        border: none;
+        border-radius: 10px;
+        font-family: 'Poppins', sans-serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-top: 0.5rem;
+        box-shadow: 0 4px 15px rgba(255, 122, 0, 0.3);
+    }
+
+    .btn-agendar:hover {
+        background-color: #ff8a20;
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(255, 122, 0, 0.5);
+    }
+
+    .btn-agendar:active {
+        transform: translateY(-1px);
+        box-shadow: 0 3px 10px rgba(255, 122, 0, 0.4);
+    }
+
+    /* ============================================
+       MENSAGENS - Feedback visual
+       ============================================ */
+    .mensagens {
+        margin-bottom: 1.5rem;
+    }
+
+    .mensagem {
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 0.75rem;
+        font-weight: 500;
+        font-size: 0.9rem;
+    }
+
+    .mensagem-success {
+        background-color: rgba(74, 222, 128, 0.2);
+        color: #4ade80;
+        border-left: 4px solid #4ade80;
+    }
+
+    .mensagem-error {
+        background-color: rgba(255, 107, 107, 0.2);
+        color: #ff6b6b;
+        border-left: 4px solid #ff6b6b;
+    }
+
+    /* ============================================
+       RESPONSIVO - Ajustes para celular
+       ============================================ */
+    @media (max-width: 768px) {
+        .conteudo {
+            padding: 2rem 1rem;
+        }
+
+        .titulo-agendamento {
+            font-size: 1.6rem;
+            margin-bottom: 2rem;
+        }
+
+        .form-agendamento {
+            padding: 2rem 1.5rem;
+            max-width: 100%;
+        }
+
+        .form-field {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-field input[type="text"],
+        .form-field input[type="tel"],
+        .form-field input[type="datetime-local"],
+        .form-field select {
+            padding: 0.75rem;
+            font-size: 0.9rem;
+            height: 44px;
+        }
+
+        .btn-agendar {
+            padding: 1rem;
+            font-size: 1rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .conteudo {
+            padding: 1.5rem 1rem;
+        }
+
+        .titulo-agendamento {
+            font-size: 1.4rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-agendamento {
+            padding: 1.5rem 1.25rem;
+        }
+
+        .form-field label {
+            font-size: 0.9rem;
+        }
+
+        .form-field input[type="text"],
+        .form-field input[type="tel"],
+        .form-field input[type="datetime-local"],
+        .form-field select {
+            font-size: 0.85rem;
+            height: 42px;
+        }
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,382 @@
+{% extends 'base.html' %}
+
+{% block title %}Configurações - CyberClean Car{% endblock %}
+
+{% block content %}
+<div class="configuracao-container">
+    <div class="configuracao-header">
+        <h1>Configurações</h1>
+        <p class="header-subtitle">Gerenciamento do sistema e usuários</p>
+    </div>
+
+    <section class="gestao-usuarios-section">
+        <div class="section-header">
+            <h2>Gestão de Usuários</h2>
+            <div class="section-buttons">
+                {% if user.is_superuser %}
+                    <a href="{% url 'gerenciar_usuarios' %}" class="btn-gerenciar-usuarios">
+                        <span class="btn-icon">👥</span>
+                        Gerenciar Usuários
+                    </a>
+                {% endif %}
+                <a href="{% url 'criar_usuario' %}" class="btn-criar-usuario">
+                    <span class="btn-icon">➕</span>
+                    Criar Usuário
+                </a>
+            </div>
+        </div>
+
+        <div class="perfis-grid">
+            <div class="perfil-card">
+                <div class="perfil-header">
+                    <h3 class="perfil-nome">Usuário</h3>
+                    <span class="perfil-badge badge-usuario">Básico</span>
+                </div>
+                <div class="perfil-permissoes">
+                    <h4 class="permissoes-titulo">Permissões:</h4>
+                    <ul class="permissoes-lista">
+                        <li class="permissoes-item">
+                            <span class="permissoes-icon">✔️</span>
+                            <span class="permissoes-texto">Criar agendamento</span>
+                        </li>
+                        <li class="permissoes-item">
+                            <span class="permissoes-icon">✔️</span>
+                            <span class="permissoes-texto">Editar agendamento próprio</span>
+                        </li>
+                        <li class="permissoes-item">
+                            <span class="permissoes-icon">✔️</span>
+                            <span class="permissoes-texto">Visualizar agenda</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="perfil-acoes">
+                    <button class="btn-configurar" onclick="alert('Funcionalidade em desenvolvimento')">
+                        Configurar
+                    </button>
+                </div>
+            </div>
+
+            <div class="perfil-card">
+                <div class="perfil-header">
+                    <h3 class="perfil-nome">Funcionário</h3>
+                    <span class="perfil-badge badge-funcionario">Staff</span>
+                </div>
+                <div class="perfil-permissoes">
+                    <h4 class="permissoes-titulo">Permissões:</h4>
+                    <ul class="permissoes-lista">
+                        <li class="permissoes-item">
+                            <span class="permissoes-icon">✔️</span>
+                            <span class="permissoes-texto">Criar / editar qualquer agendamento</span>
+                        </li>
+                        <li class="permissoes-item">
+                            <span class="permissoes-icon">✔️</span>
+                            <span class="permissoes-texto">Finalizar serviços</span>
+                        </li>
+                        <li class="permissoes-item">
+                            <span class="permissoes-icon">✔️</span>
+                            <span class="permissoes-texto">Ver financeiro (somente leitura)</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="perfil-acoes">
+                    <button class="btn-configurar" onclick="alert('Funcionalidade em desenvolvimento')">
+                        Configurar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .configuracao-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 2rem 0;
+    }
+
+    .configuracao-header {
+        margin-bottom: 3rem;
+        text-align: center;
+    }
+
+    .configuracao-header h1 {
+        margin-bottom: 0.5rem;
+    }
+
+    .header-subtitle {
+        color: #b0b0b0;
+        font-size: 1rem;
+        margin: 0;
+    }
+
+    .gestao-usuarios-section {
+        background-color: #2d2d2d;
+        border-radius: 12px;
+        padding: 2rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #3d3d3d;
+    }
+
+    .section-header h2 {
+        color: #ff7a00;
+        font-size: 1.5rem;
+        margin: 0;
+    }
+
+    .section-buttons {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    .btn-criar-usuario,
+    .btn-gerenciar-usuarios {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.5rem;
+        background-color: #ff7a00;
+        color: #000000;
+        border: none;
+        border-radius: 8px;
+        font-family: 'Poppins', sans-serif;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+    }
+
+    .btn-gerenciar-usuarios {
+        background-color: #3b82f6;
+        color: #ffffff;
+    }
+
+    .btn-gerenciar-usuarios:hover {
+        background-color: #2563eb;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+    }
+
+    .btn-criar-usuario:hover {
+        background-color: #e66a00;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 122, 0, 0.4);
+    }
+
+    .btn-icon {
+        font-size: 1.1rem;
+    }
+
+    .perfis-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .perfil-card {
+        background-color: #1a1a1a;
+        border-radius: 12px;
+        padding: 1.5rem;
+        border: 2px solid #3d3d3d;
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .perfil-card:hover {
+        border-color: #ff7a00;
+        box-shadow: 0 4px 16px rgba(255, 122, 0, 0.2);
+        transform: translateY(-4px);
+    }
+
+    .perfil-card.perfil-destaque {
+        border-color: #ff7a00;
+        box-shadow: 0 4px 20px rgba(255, 122, 0, 0.3);
+    }
+
+    .perfil-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid #3d3d3d;
+    }
+
+    .perfil-nome {
+        color: #ffffff;
+        font-size: 1.3rem;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .perfil-badge {
+        padding: 0.4rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .badge-usuario {
+        background-color: rgba(107, 114, 128, 0.2);
+        color: #9ca3af;
+    }
+
+    .badge-funcionario {
+        background-color: rgba(59, 130, 246, 0.2);
+        color: #60a5fa;
+    }
+
+    .badge-admin {
+        background-color: rgba(255, 122, 0, 0.2);
+        color: #ff7a00;
+    }
+
+    .perfil-permissoes {
+        flex: 1;
+        margin-bottom: 1.5rem;
+    }
+
+    .permissoes-titulo {
+        color: #b0b0b0;
+        font-size: 0.9rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .permissoes-lista {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .permissoes-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .permissoes-icon {
+        color: #4ade80;
+        font-size: 1rem;
+        flex-shrink: 0;
+        margin-top: 0.1rem;
+    }
+
+    .permissoes-texto {
+        color: #e0e0e0;
+        font-size: 0.9rem;
+        line-height: 1.5;
+    }
+
+    .perfil-acoes {
+        margin-top: auto;
+        padding-top: 1rem;
+        border-top: 1px solid #3d3d3d;
+    }
+
+    .btn-configurar {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        background-color: #3d3d3d;
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        font-family: 'Poppins', sans-serif;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-configurar:hover {
+        background-color: #4d4d4d;
+        transform: translateY(-2px);
+    }
+
+    .perfil-card.perfil-destaque .btn-configurar {
+        background-color: #ff7a00;
+        color: #000000;
+    }
+
+    .perfil-card.perfil-destaque .btn-configurar:hover {
+        background-color: #e66a00;
+    }
+
+    @media (max-width: 768px) {
+        .configuracao-container {
+            padding: 1rem 0;
+        }
+
+        .gestao-usuarios-section {
+            padding: 1.5rem;
+        }
+
+        .section-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .section-buttons {
+            width: 100%;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .btn-criar-usuario,
+        .btn-gerenciar-usuarios {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .perfis-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .perfil-card {
+            padding: 1.25rem;
+        }
+
+        .perfil-nome {
+            font-size: 1.1rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .gestao-usuarios-section {
+            padding: 1rem;
+        }
+
+        .section-header h2 {
+            font-size: 1.3rem;
+        }
+
+        .perfil-card {
+            padding: 1rem;
+        }
+
+        .permissoes-texto {
+            font-size: 0.85rem;
+        }
+    }
+</style>
+{% endblock %}

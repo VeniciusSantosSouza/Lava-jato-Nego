@@ -1,0 +1,602 @@
+{% extends 'base.html' %}
+{% load br_filters %}
+
+{% block title %}Dashboard - CyberClean Car{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ============================================
+       DASHBOARD MODERNO - UX/UI OTIMIZADO
+       ============================================ */
+    
+    /* Container principal com espaçamento generoso */
+    .dashboard-container {
+        display: flex;
+        flex-direction: column;
+        gap: 2.5rem;
+        padding-bottom: 2rem;
+    }
+
+    /* Título principal - Hierarquia clara */
+    .dashboard-container > h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #ff7a00;
+        margin-bottom: 0.5rem;
+        letter-spacing: -0.5px;
+    }
+
+    /* ============================================
+       CARDS DE RESUMO - Design moderno e limpo
+       ============================================ */
+    .resumo-cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+    }
+
+    .resumo-card {
+        background: linear-gradient(135deg, #2d2d2d 0%, #1f1f1f 100%);
+        border-radius: 16px;
+        padding: 2rem;
+        border: 1px solid rgba(255, 122, 0, 0.1);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .resumo-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+        background: linear-gradient(180deg, #ff7a00 0%, #e66a00 100%);
+        transition: width 0.3s ease;
+    }
+
+    .resumo-card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 12px 32px rgba(255, 122, 0, 0.25);
+        border-color: rgba(255, 122, 0, 0.3);
+    }
+
+    .resumo-card:hover::before {
+        width: 6px;
+    }
+
+    .resumo-card-label {
+        color: #b0b0b0;
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 1rem;
+        display: block;
+    }
+
+    .resumo-card-valor {
+        color: #ff7a00;
+        font-size: 2.75rem;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -1px;
+    }
+
+    .resumo-card-valor.valor-total {
+        color: #4ade80;
+        font-size: 2.5rem;
+    }
+
+    .resumo-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .toggle-visibility-btn {
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        padding: 0.5rem;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0.7;
+    }
+
+    .toggle-visibility-btn:hover {
+        opacity: 1;
+        background-color: rgba(255, 122, 0, 0.1);
+    }
+
+    .toggle-visibility-btn:active {
+        transform: scale(0.95);
+    }
+
+    .eye-icon {
+        font-size: 1.25rem;
+        line-height: 1;
+        user-select: none;
+    }
+
+    .valor-oculto {
+        filter: blur(8px);
+        user-select: none;
+        pointer-events: none;
+    }
+
+    /* ============================================
+       SEÇÃO SUPERIOR - Ações Rápidas
+       ============================================ */
+    .secao-superior {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* ============================================
+       AÇÕES RÁPIDAS - Botões modernos e intuitivos
+       ============================================ */
+    .acoes-rapidas {
+        background: linear-gradient(135deg, #2d2d2d 0%, #1f1f1f 100%);
+        border-radius: 16px;
+        padding: 2rem;
+        border: 1px solid rgba(255, 122, 0, 0.1);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+    }
+
+    .acoes-rapidas h2 {
+        color: #ffffff;
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 1.75rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .acoes-rapidas h2::before {
+        content: '⚡';
+        font-size: 1.25rem;
+    }
+
+    .acoes-buttons {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.25rem;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .acao-btn {
+        padding: 1.5rem 1.25rem;
+        background: linear-gradient(135deg, #1a1a1a 0%, #252525 100%);
+        color: #ffffff;
+        border: 2px solid #3d3d3d;
+        border-radius: 12px;
+        font-family: 'Poppins', sans-serif;
+        font-size: 0.95rem;
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .acao-btn:hover {
+        background: linear-gradient(135deg, #ff7a00 0%, #e66a00 100%);
+        color: #000000;
+        border-color: #ff7a00;
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(255, 122, 0, 0.4);
+    }
+
+    .acao-btn-icon {
+        font-size: 1.75rem;
+        line-height: 1;
+    }
+
+
+    /* ============================================
+       AGENDAMENTOS DO DIA - Lista limpa e organizada
+       ============================================ */
+    .agendamentos-dia {
+        background: linear-gradient(135deg, #2d2d2d 0%, #1f1f1f 100%);
+        border-radius: 16px;
+        padding: 2rem;
+        border: 1px solid rgba(255, 122, 0, 0.1);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .agendamentos-dia-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.75rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .agendamentos-dia-header h2 {
+        color: #ffffff;
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .agendamentos-dia-header h2::before {
+        content: '📋';
+        font-size: 1.25rem;
+    }
+
+    .agendamentos-dia-header a {
+        color: #ff7a00;
+        text-decoration: none;
+        font-size: 0.95rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        border: 1px solid transparent;
+    }
+
+    .agendamentos-dia-header a:hover {
+        background-color: rgba(255, 122, 0, 0.1);
+        border-color: rgba(255, 122, 0, 0.3);
+    }
+
+    .lista-agendamentos {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .item-agendamento {
+        background: linear-gradient(135deg, #1a1a1a 0%, #0f0f0f 100%);
+        border-radius: 12px;
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-left: 4px solid #ff7a00;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .item-agendamento:hover {
+        background: linear-gradient(135deg, #252525 0%, #1a1a1a 100%);
+        transform: translateX(8px);
+        box-shadow: 0 4px 16px rgba(255, 122, 0, 0.2);
+    }
+
+    .agendamento-info {
+        flex: 1;
+    }
+
+    .agendamento-cliente {
+        color: #ffffff;
+        font-size: 1.125rem;
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+        letter-spacing: -0.3px;
+    }
+
+    .agendamento-detalhes {
+        display: flex;
+        gap: 1.75rem;
+        flex-wrap: wrap;
+        margin-top: 0.5rem;
+    }
+
+    .agendamento-detalhe {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+    }
+
+    .agendamento-detalhe-label {
+        color: #b0b0b0;
+        font-weight: 500;
+    }
+
+    .agendamento-detalhe-valor {
+        color: #ffffff;
+        font-weight: 500;
+    }
+
+    .agendamento-detalhe-valor.horario {
+        color: #ff7a00;
+        font-weight: 700;
+        font-size: 0.95rem;
+    }
+
+    .agendamento-status {
+        padding: 0.625rem 1.25rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        white-space: nowrap;
+        letter-spacing: 0.5px;
+    }
+
+    .agendamento-status.status-agendado {
+        background-color: rgba(255, 184, 77, 0.2);
+        color: #ffb84d;
+        border: 1px solid rgba(255, 184, 77, 0.4);
+    }
+
+    .agendamento-status.status-concluido {
+        background-color: rgba(74, 222, 128, 0.2);
+        color: #4ade80;
+        border: 1px solid rgba(74, 222, 128, 0.4);
+    }
+
+    .agendamento-status.status-cancelado {
+        background-color: rgba(255, 107, 107, 0.2);
+        color: #ff6b6b;
+        border: 1px solid rgba(255, 107, 107, 0.4);
+    }
+
+    .agendamento-detalhe-valor.valor {
+        color: #4ade80;
+        font-weight: 600;
+    }
+
+    .sem-agendamentos {
+        text-align: center;
+        color: #b0b0b0;
+        padding: 4rem 0;
+        font-size: 1.125rem;
+    }
+
+    /* ============================================
+       RESPONSIVO - Mobile First
+       ============================================ */
+    @media (max-width: 1024px) {
+        .resumo-cards {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .acoes-buttons {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .secao-superior {
+            width: 100%;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .dashboard-container {
+            gap: 2rem;
+        }
+
+        .dashboard-container > h1 {
+            font-size: 1.75rem;
+        }
+
+        .resumo-cards {
+            grid-template-columns: 1fr;
+        }
+
+        .acoes-buttons {
+            grid-template-columns: 1fr;
+        }
+
+        .resumo-card {
+            padding: 1.75rem;
+        }
+
+        .resumo-card-valor {
+            font-size: 2.25rem;
+        }
+
+        .resumo-card-valor.valor-total {
+            font-size: 2rem;
+        }
+
+        .resumo-card-header {
+            margin-bottom: 0.875rem;
+        }
+
+        .eye-icon {
+            font-size: 1.125rem;
+        }
+
+        .agendamentos-dia-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .secao-superior {
+            width: 100%;
+        }
+
+        .item-agendamento {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .agendamento-detalhes {
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .dashboard-container {
+            gap: 1.5rem;
+        }
+
+        .resumo-card-valor {
+            font-size: 2rem;
+        }
+
+        .resumo-card-valor.valor-total {
+            font-size: 1.75rem;
+        }
+
+        .resumo-card-header {
+            margin-bottom: 0.75rem;
+        }
+
+        .toggle-visibility-btn {
+            padding: 0.375rem;
+        }
+
+        .eye-icon {
+            font-size: 1rem;
+        }
+
+        .acao-btn {
+            padding: 1.25rem 1rem;
+        }
+
+        .acao-btn-icon {
+            font-size: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h1>Dashboard</h1>
+
+    <!-- Cards de Resumo do Dia -->
+    <section class="resumo-cards">
+        <div class="resumo-card">
+            <span class="resumo-card-label">Agendamentos Hoje</span>
+            <div class="resumo-card-valor">{{ agendamentos_hoje }}</div>
+        </div>
+        <div class="resumo-card">
+            <span class="resumo-card-label">Lavagens Concluídas</span>
+            <div class="resumo-card-valor">{{ lavagens_hoje }}</div>
+        </div>
+        <div class="resumo-card">
+            <div class="resumo-card-header">
+                <span class="resumo-card-label">Total do Dia</span>
+                <button type="button" class="toggle-visibility-btn" id="toggleTotalDia" aria-label="Mostrar ou ocultar valor">
+                    <span class="eye-icon" id="eyeIcon">🙈</span>
+                </button>
+            </div>
+            <div class="resumo-card-valor valor-total valor-oculto" id="totalDiaValor" data-valor-original="R$ {{ total_dia|floatformat:2 }}">R$ ----</div>
+        </div>
+    </section>
+
+    <!-- Seção Superior: Ações Rápidas -->
+    <section class="secao-superior">
+        <div class="acoes-rapidas">
+            <h2>Ações Rápidas</h2>
+            <div class="acoes-buttons">
+                <a href="{% url 'agendamento' %}" class="acao-btn">
+                    <span class="acao-btn-icon">➕</span>
+                    <span>Novo Agendamento</span>
+                </a>
+                <a href="{% url 'todos_agendamentos' %}" class="acao-btn">
+                    <span class="acao-btn-icon">📅</span>
+                    <span>Agenda</span>
+                </a>
+                <a href="{% url 'financeiro' %}" class="acao-btn">
+                    <span class="acao-btn-icon">💰</span>
+                    <span>Financeiro</span>
+                </a>
+                <a href="{% url 'calendario' %}" class="acao-btn">
+                    <span class="acao-btn-icon">📆</span>
+                    <span>Calendário</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Próximos Agendamentos do Dia -->
+    <section class="agendamentos-dia">
+        <div class="agendamentos-dia-header">
+            <h2>Agendamentos de Hoje</h2>
+            <a href="{% url 'todos_agendamentos' %}">Ver todos</a>
+        </div>
+        <div class="lista-agendamentos">
+            {% if agendamentos %}
+                {% for agendamento in agendamentos %}
+                    <div class="item-agendamento">
+                        <div class="agendamento-info">
+                            <div class="agendamento-cliente">{{ agendamento.get_nome_display }}</div>
+                            <div class="agendamento-detalhes">
+                                <div class="agendamento-detalhe">
+                                    <span class="agendamento-detalhe-label">Horário:</span>
+                                    <span class="agendamento-detalhe-valor horario">{{ agendamento.data_agendamento|time:"H:i" }}</span>
+                                </div>
+                                <div class="agendamento-detalhe">
+                                    <span class="agendamento-detalhe-label">Telefone:</span>
+                                    <span class="agendamento-detalhe-valor">{{ agendamento.cliente.whatsapp|default:"Não informado" }}</span>
+                                </div>
+                                <div class="agendamento-detalhe">
+                                    <span class="agendamento-detalhe-label">Valor:</span>
+                                    <span class="agendamento-detalhe-valor">R$ {{ agendamento.valor_lavagem|br_moeda }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="agendamento-status status-{{ agendamento.status }}">
+                            {{ agendamento.get_status_display }}
+                        </div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="sem-agendamentos">
+                    <p>Nenhum agendamento para hoje.</p>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+<script>
+    (function() {
+        const toggleBtn = document.getElementById('toggleTotalDia');
+        const valorElement = document.getElementById('totalDiaValor');
+        const eyeIcon = document.getElementById('eyeIcon');
+        
+        if (!toggleBtn || !valorElement || !eyeIcon) {
+            return;
+        }
+
+        let valorVisivel = false;
+        const valorOriginal = valorElement.getAttribute('data-valor-original') || 'R$ 0.00';
+
+        toggleBtn.addEventListener('click', function() {
+            valorVisivel = !valorVisivel;
+            
+            if (valorVisivel) {
+                valorElement.textContent = valorOriginal;
+                valorElement.classList.remove('valor-oculto');
+                eyeIcon.textContent = '👁️';
+            } else {
+                valorElement.textContent = 'R$ ----';
+                valorElement.classList.add('valor-oculto');
+                eyeIcon.textContent = '🙈';
+            }
+        });
+    })();
+</script>
+{% endblock %}

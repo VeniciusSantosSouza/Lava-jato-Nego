@@ -1,0 +1,1165 @@
+{% extends 'base.html' %}
+{% load br_filters %}
+
+{% block title %}Gerenciar Usuários - CyberClean Car{% endblock %}
+
+{% block content %}
+<div class="gerenciar-usuarios-container">
+    <div class="gerenciar-usuarios-header">
+        <div class="header-content">
+            <a href="{% url 'configuracao' %}" class="btn-voltar">
+                <span class="btn-icon">←</span>
+                Voltar
+            </a>
+            <div class="header-text">
+                <h1>Gerenciar Usuários</h1>
+                <p class="header-subtitle">Gerencie todos os usuários do sistema</p>
+            </div>
+        </div>
+    </div>
+
+    {% if messages %}
+        <div class="mensagens">
+            {% for message in messages %}
+                <div class="mensagem mensagem-{{ message.tags }}">
+                    <span class="mensagem-icon">
+                        {% if message.tags == 'success' %}✓
+                        {% elif message.tags == 'error' or message.tags == 'danger' %}✕
+                        {% else %}ℹ{% endif %}
+                    </span>
+                    <span class="mensagem-texto">{{ message }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="usuarios-section">
+        {% if usuarios %}
+            <!-- Tabela para Desktop/Tablet -->
+            <div class="tabela-container">
+                <table class="tabela-usuarios">
+                    <thead>
+                        <tr>
+                            <th>Usuário</th>
+                            <th>E-mail</th>
+                            <th>Tipo</th>
+                            <th>Status</th>
+                            <th>Data de Cadastro</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in usuarios %}
+                            <tr class="{% if not item.usuario.is_active %}usuario-inativo{% endif %}">
+                                <td>
+                                    <div class="usuario-info">
+                                        <span class="usuario-nome">{{ item.usuario.username }}</span>
+                                        {% if item.usuario.id == user.id %}
+                                            <span class="badge badge-voce">Você</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="email-cell">{{ item.usuario.email|default:"Não informado" }}</span>
+                                </td>
+                                <td>
+                                    {% if item.usuario.is_superuser %}
+                                        <span class="badge badge-administrador">Administrador</span>
+                                    {% elif item.usuario.is_staff %}
+                                        <span class="badge badge-funcionário">Funcionário</span>
+                                    {% else %}
+                                        <span class="badge badge-usuário">Usuário</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if item.usuario.is_active %}
+                                        <span class="status status-ativo">Ativo</span>
+                                    {% else %}
+                                        <span class="status status-inativo">Inativo</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="data-cadastro">{{ item.usuario.date_joined|date:"d/m/Y H:i" }}</span>
+                                </td>
+                                <td>
+                                    <div class="acoes-usuario">
+                                        {% if item.pode_desativar %}
+                                            <form method="POST" action="{% url 'ativar_desativar_usuario' item.usuario.id %}" class="form-acao">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn-acao btn-ativar-desativar" title="{% if item.usuario.is_active %}Desativar{% else %}Ativar{% endif %}">
+                                                    {% if item.usuario.is_active %}
+                                                        <span class="acao-icon">🔒</span>
+                                                    {% else %}
+                                                        <span class="acao-icon">🔓</span>
+                                                    {% endif %}
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                        
+                                        <button type="button" class="btn-acao btn-trocar-senha" onclick="abrirModalTrocarSenha({{ item.usuario.id }}, '{{ item.usuario.username|escapejs }}')" title="Trocar Senha">
+                                            <span class="acao-icon">🔑</span>
+                                        </button>
+                                        
+                                        {% if item.pode_excluir %}
+                                            <form method="POST" action="{% url 'excluir_usuario' item.usuario.id %}" class="form-acao" onsubmit="return confirm('Tem certeza que deseja excluir o usuário {{ item.usuario.username|escapejs }}? Esta ação não pode ser desfeita.');">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn-acao btn-excluir" title="Excluir">
+                                                    <span class="acao-icon">🗑️</span>
+                                                </button>
+                                            </form>
+                                        {% else %}
+                                            <button type="button" class="btn-acao btn-excluir" disabled title="Não é possível excluir sua própria conta">
+                                                <span class="acao-icon">🗑️</span>
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Cards para Mobile -->
+            <div class="cards-container">
+                {% for item in usuarios %}
+                    <div class="card-usuario {% if not item.usuario.is_active %}usuario-inativo{% endif %}">
+                        <div class="card-header">
+                            <div class="card-usuario-info">
+                                <h3 class="card-usuario-nome">{{ item.usuario.username }}</h3>
+                                {% if item.usuario.id == user.id %}
+                                    <span class="badge badge-voce">Você</span>
+                                {% endif %}
+                            </div>
+                            <div class="card-badges">
+                                {% if item.usuario.is_superuser %}
+                                    <span class="badge badge-administrador">Administrador</span>
+                                {% elif item.usuario.is_staff %}
+                                    <span class="badge badge-funcionário">Funcionário</span>
+                                {% else %}
+                                    <span class="badge badge-usuário">Usuário</span>
+                                {% endif %}
+                                {% if item.usuario.is_active %}
+                                    <span class="status status-ativo">Ativo</span>
+                                {% else %}
+                                    <span class="status status-inativo">Inativo</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="card-info-item">
+                                <span class="card-label">E-mail:</span>
+                                <span class="card-value">{{ item.usuario.email|default:"Não informado" }}</span>
+                            </div>
+                            <div class="card-info-item">
+                                <span class="card-label">Data de Cadastro:</span>
+                                <span class="card-value">{{ item.usuario.date_joined|date:"d/m/Y H:i" }}</span>
+                            </div>
+                        </div>
+                        <div class="card-actions">
+                            {% if item.pode_desativar %}
+                                <form method="POST" action="{% url 'ativar_desativar_usuario' item.usuario.id %}" class="form-acao-card">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-acao-card btn-ativar-desativar-card">
+                                        {% if item.usuario.is_active %}
+                                            <span class="acao-icon">🔒</span>
+                                            <span class="acao-texto">Desativar</span>
+                                        {% else %}
+                                            <span class="acao-icon">🔓</span>
+                                            <span class="acao-texto">Ativar</span>
+                                        {% endif %}
+                                    </button>
+                                </form>
+                            {% endif %}
+                            
+                            <button type="button" class="btn-acao-card btn-trocar-senha-card" onclick="abrirModalTrocarSenha({{ item.usuario.id }}, '{{ item.usuario.username|escapejs }}')">
+                                <span class="acao-icon">🔑</span>
+                                <span class="acao-texto">Trocar Senha</span>
+                            </button>
+                            
+                            {% if item.pode_excluir %}
+                                <form method="POST" action="{% url 'excluir_usuario' item.usuario.id %}" class="form-acao-card" onsubmit="return confirm('Tem certeza que deseja excluir o usuário {{ item.usuario.username|escapejs }}? Esta ação não pode ser desfeita.');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-acao-card btn-excluir-card">
+                                        <span class="acao-icon">🗑️</span>
+                                        <span class="acao-texto">Excluir</span>
+                                    </button>
+                                </form>
+                            {% else %}
+                                <button type="button" class="btn-acao-card btn-excluir-card" disabled>
+                                    <span class="acao-icon">🗑️</span>
+                                    <span class="acao-texto">Excluir</span>
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="sem-dados">
+                <div class="sem-dados-icon">👥</div>
+                <p>Nenhum usuário encontrado.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Modal para trocar senha -->
+<div id="modalTrocarSenha" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Trocar Senha</h2>
+            <button type="button" class="btn-fechar-modal" onclick="fecharModalTrocarSenha()">&times;</button>
+        </div>
+        <form method="POST" id="formTrocarSenha" class="modal-form">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="usuario_nome">Usuário</label>
+                <input type="text" id="usuario_nome" readonly class="form-input">
+            </div>
+            <div class="form-group">
+                <label for="nova_senha">Nova Senha</label>
+                <input type="password" id="nova_senha" name="nova_senha" required minlength="8" class="form-input" placeholder="Mínimo de 8 caracteres">
+            </div>
+            <div class="form-group">
+                <label for="confirmar_senha">Confirmar Senha</label>
+                <input type="password" id="confirmar_senha" name="confirmar_senha" required minlength="8" class="form-input" placeholder="Confirme a nova senha">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancelar" onclick="fecharModalTrocarSenha()">Cancelar</button>
+                <button type="submit" class="btn-confirmar">Alterar Senha</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .gerenciar-usuarios-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 2rem 0;
+    }
+
+    .gerenciar-usuarios-header {
+        margin-bottom: 2rem;
+    }
+
+    .header-content {
+        display: flex;
+        align-items: center;
+        gap: 1.5rem;
+    }
+
+    .btn-voltar {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1.25rem;
+        background-color: #3d3d3d;
+        color: #ffffff;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        flex-shrink: 0;
+    }
+
+    .btn-voltar:hover {
+        background-color: #4d4d4d;
+        transform: translateX(-3px);
+    }
+
+    .btn-icon {
+        font-size: 1.1rem;
+    }
+
+    .header-text {
+        flex: 1;
+    }
+
+    .header-text h1 {
+        margin-bottom: 0.5rem;
+    }
+
+    .header-subtitle {
+        color: #b0b0b0;
+        font-size: 1rem;
+        margin: 0;
+    }
+
+    .mensagens {
+        margin-bottom: 2rem;
+    }
+
+    .mensagem {
+        padding: 1rem 1.25rem;
+        border-radius: 12px;
+        margin-bottom: 0.75rem;
+        font-weight: 500;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .mensagem-icon {
+        font-size: 1.2rem;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .mensagem-texto {
+        flex: 1;
+    }
+
+    .mensagem-success {
+        background: linear-gradient(135deg, rgba(74, 222, 128, 0.15) 0%, rgba(74, 222, 128, 0.05) 100%);
+        color: #4ade80;
+        border-left: 4px solid #4ade80;
+    }
+
+    .mensagem-error,
+    .mensagem-danger {
+        background: linear-gradient(135deg, rgba(255, 107, 107, 0.15) 0%, rgba(255, 107, 107, 0.05) 100%);
+        color: #ff6b6b;
+        border-left: 4px solid #ff6b6b;
+    }
+
+    .usuarios-section {
+        background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%);
+        border-radius: 16px;
+        padding: 1.5rem;
+        border: 1px solid rgba(255, 122, 0, 0.15);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .tabela-container {
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        position: relative;
+        margin: 0;
+    }
+
+    .tabela-container::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    .tabela-container::-webkit-scrollbar-track {
+        background: #1a1a1a;
+        border-radius: 4px;
+    }
+
+    .tabela-container::-webkit-scrollbar-thumb {
+        background: #ff7a00;
+        border-radius: 4px;
+    }
+
+    .tabela-container::-webkit-scrollbar-thumb:hover {
+        background: #e66a00;
+    }
+
+    .tabela-usuarios {
+        width: 100%;
+        min-width: 900px;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+    }
+
+    .tabela-usuarios th:nth-child(1) {
+        min-width: 120px;
+    }
+
+    .tabela-usuarios th:nth-child(2) {
+        min-width: 180px;
+    }
+
+    .tabela-usuarios th:nth-child(3) {
+        min-width: 130px;
+    }
+
+    .tabela-usuarios th:nth-child(4) {
+        min-width: 100px;
+    }
+
+    .tabela-usuarios th:nth-child(5) {
+        min-width: 140px;
+    }
+
+    .tabela-usuarios th:nth-child(6) {
+        min-width: 140px;
+    }
+
+    .tabela-usuarios thead {
+        background-color: #1a1a1a;
+    }
+
+    .tabela-usuarios th {
+        color: #ff7a00;
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+        border-bottom: 2px solid #ff7a00;
+        white-space: nowrap;
+    }
+
+    .tabela-usuarios td {
+        padding: 1rem;
+        border-bottom: 1px solid #3d3d3d;
+        color: #e0e0e0;
+        white-space: nowrap;
+    }
+
+    .email-cell {
+        display: inline-block;
+        max-width: 200px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    @media (max-width: 768px) {
+        .email-cell {
+            max-width: 140px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .email-cell {
+            max-width: 110px;
+        }
+    }
+
+    .data-cadastro {
+        white-space: nowrap;
+        display: inline-block;
+    }
+
+    @media (max-width: 768px) {
+        .data-cadastro {
+            font-size: 0.85em;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .data-cadastro {
+            font-size: 0.8em;
+        }
+    }
+
+    .tabela-usuarios tbody tr:hover {
+        background-color: #252525;
+    }
+
+    .tabela-usuarios tbody tr.usuario-inativo {
+        opacity: 0.6;
+    }
+
+    .tabela-usuarios tbody tr.usuario-inativo:hover {
+        opacity: 0.8;
+    }
+
+    .usuario-info {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .usuario-nome {
+        font-weight: 600;
+        color: #ffffff;
+    }
+
+    .badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+        display: inline-block;
+    }
+
+    .badge-voce {
+        background-color: rgba(255, 122, 0, 0.2);
+        color: #ff7a00;
+    }
+
+    .badge-administrador {
+        background-color: rgba(255, 122, 0, 0.2);
+        color: #ff7a00;
+    }
+
+    .badge-funcionário {
+        background-color: rgba(59, 130, 246, 0.2);
+        color: #60a5fa;
+    }
+
+    .badge-usuário {
+        background-color: rgba(107, 114, 128, 0.2);
+        color: #9ca3af;
+    }
+
+    .status {
+        padding: 0.4rem 0.8rem;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        white-space: nowrap;
+        display: inline-block;
+    }
+
+    .status-ativo {
+        background-color: rgba(74, 222, 128, 0.2);
+        color: #4ade80;
+    }
+
+    .status-inativo {
+        background-color: rgba(107, 114, 128, 0.2);
+        color: #9ca3af;
+    }
+
+    .acoes-usuario {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .form-acao {
+        display: inline-block;
+        margin: 0;
+    }
+
+    .btn-acao {
+        padding: 0.5rem 0.75rem;
+        border: none;
+        border-radius: 8px;
+        background-color: #3d3d3d;
+        color: #ffffff;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 1rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .btn-acao:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-acao:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .btn-ativar-desativar:hover:not(:disabled) {
+        background-color: #4b5563;
+    }
+
+    .btn-trocar-senha:hover:not(:disabled) {
+        background-color: #3b82f6;
+    }
+
+    .btn-excluir:hover:not(:disabled) {
+        background-color: #dc2626;
+    }
+
+    .acao-icon {
+        font-size: 1.1rem;
+    }
+
+    .sem-dados {
+        text-align: center;
+        color: #b0b0b0;
+        padding: 4rem 2rem;
+        font-size: 1.1rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .sem-dados-icon {
+        font-size: 4rem;
+        opacity: 0.5;
+    }
+
+    /* Cards Container - Escondido por padrão (Desktop) */
+    .cards-container {
+        display: none;
+    }
+
+    /* Tabela visível por padrão (Desktop) */
+    .tabela-container {
+        display: block;
+    }
+
+    /* Card de Usuário */
+    .card-usuario {
+        background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%);
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+        border: 1px solid rgba(255, 122, 0, 0.15);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        transition: all 0.3s ease;
+    }
+
+    .card-usuario:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        border-color: rgba(255, 122, 0, 0.3);
+    }
+
+    .card-usuario.usuario-inativo {
+        opacity: 0.6;
+    }
+
+    .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .card-usuario-info {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .card-usuario-nome {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #ffffff;
+    }
+
+    .card-badges {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .card-body {
+        margin-bottom: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid #3d3d3d;
+    }
+
+    .card-info-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.75rem;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .card-info-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .card-label {
+        color: #b0b0b0;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+
+    .card-value {
+        color: #e0e0e0;
+        font-size: 0.9rem;
+        text-align: right;
+        word-break: break-word;
+    }
+
+    .card-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding-top: 1rem;
+        border-top: 1px solid #3d3d3d;
+    }
+
+    .form-acao-card {
+        margin: 0;
+        width: 100%;
+    }
+
+    .btn-acao-card {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: none;
+        border-radius: 8px;
+        background-color: #3d3d3d;
+        color: #ffffff;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .btn-acao-card:hover:not(:disabled) {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-acao-card:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .btn-ativar-desativar-card:hover:not(:disabled) {
+        background-color: #4b5563;
+    }
+
+    .btn-trocar-senha-card:hover:not(:disabled) {
+        background-color: #3b82f6;
+    }
+
+    .btn-excluir-card:hover:not(:disabled) {
+        background-color: #dc2626;
+    }
+
+    .acao-texto {
+        font-size: 0.9rem;
+    }
+
+    /* Modal */
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.8);
+        backdrop-filter: blur(4px);
+    }
+
+    .modal-content {
+        background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%);
+        margin: 5% auto;
+        padding: 0;
+        border-radius: 16px;
+        width: 90%;
+        max-width: 500px;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+        border: 1px solid rgba(255, 122, 0, 0.2);
+        animation: modalFadeIn 0.3s ease-out;
+    }
+
+    .modal-content::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .modal-content::-webkit-scrollbar-track {
+        background: #1a1a1a;
+        border-radius: 4px;
+    }
+
+    .modal-content::-webkit-scrollbar-thumb {
+        background: #ff7a00;
+        border-radius: 4px;
+    }
+
+    @keyframes modalFadeIn {
+        from {
+            opacity: 0;
+            transform: scale(0.9);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.5rem 2rem;
+        border-bottom: 1px solid #3d3d3d;
+    }
+
+    .modal-header h2 {
+        color: #ff7a00;
+        margin: 0;
+        font-size: 1.5rem;
+    }
+
+    .btn-fechar-modal {
+        background: none;
+        border: none;
+        color: #b0b0b0;
+        font-size: 2rem;
+        cursor: pointer;
+        line-height: 1;
+        padding: 0;
+        width: 32px;
+        height: 32px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        transition: all 0.3s ease;
+    }
+
+    .btn-fechar-modal:hover {
+        background-color: #3d3d3d;
+        color: #ffffff;
+    }
+
+    .modal-form {
+        padding: 2rem;
+    }
+
+    .modal-form .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .modal-form label {
+        display: block;
+        color: #b0b0b0;
+        font-size: 0.9rem;
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+    }
+
+    .modal-form .form-input {
+        width: 100%;
+        padding: 0.875rem 1rem;
+        border: 2px solid #3d3d3d;
+        border-radius: 8px;
+        font-family: 'Poppins', sans-serif;
+        font-size: 1rem;
+        color: #ffffff;
+        background-color: #1a1a1a;
+        transition: all 0.3s ease;
+    }
+
+    .modal-form .form-input:focus {
+        outline: none;
+        border-color: #ff7a00;
+        box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.1);
+        background-color: #252525;
+    }
+
+    .modal-form .form-input[readonly] {
+        background-color: #2d2d2d;
+        cursor: not-allowed;
+    }
+
+    .modal-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+        margin-top: 2rem;
+    }
+
+    .btn-cancelar,
+    .btn-confirmar {
+        padding: 0.875rem 1.5rem;
+        border: none;
+        border-radius: 8px;
+        font-family: 'Poppins', sans-serif;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-cancelar {
+        background-color: #3d3d3d;
+        color: #ffffff;
+    }
+
+    .btn-cancelar:hover {
+        background-color: #4d4d4d;
+    }
+
+    .btn-confirmar {
+        background: linear-gradient(135deg, #ff7a00 0%, #ff9500 100%);
+        color: #000000;
+    }
+
+    .btn-confirmar:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 122, 0, 0.4);
+    }
+
+    @media (max-width: 1024px) {
+        .gerenciar-usuarios-container {
+            padding: 1.5rem 0;
+        }
+
+        .tabela-usuarios {
+            min-width: 850px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .gerenciar-usuarios-container {
+            padding: 1rem 0;
+        }
+
+        .gerenciar-usuarios-header {
+            margin-bottom: 1.5rem;
+        }
+
+        .header-content {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+
+        .header-text h1 {
+            font-size: 1.5rem;
+        }
+
+        .header-subtitle {
+            font-size: 0.9rem;
+        }
+
+        .btn-voltar {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .mensagens {
+            margin-bottom: 1.5rem;
+        }
+
+        .mensagem {
+            padding: 0.875rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .usuarios-section {
+            padding: 1rem;
+            border-radius: 12px;
+        }
+
+        /* Esconder tabela no mobile */
+        .tabela-container {
+            display: none;
+        }
+
+        /* Mostrar cards no mobile */
+        .cards-container {
+            display: block;
+        }
+
+        /* Estilos dos cards no mobile */
+        .card-usuario {
+            padding: 1rem;
+        }
+
+        .card-usuario-nome {
+            font-size: 1rem;
+        }
+
+        .card-info-item {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.25rem;
+        }
+
+        .card-value {
+            text-align: left;
+            width: 100%;
+        }
+
+        .modal-content {
+            width: 95%;
+            margin: 5% auto;
+            max-width: 100%;
+        }
+
+        .modal-header {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .modal-header h2 {
+            font-size: 1.3rem;
+        }
+
+        .modal-form {
+            padding: 1.5rem;
+        }
+
+        .modal-actions {
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .btn-cancelar,
+        .btn-confirmar {
+            width: 100%;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .gerenciar-usuarios-container {
+            padding: 0.75rem 0;
+        }
+
+        .gerenciar-usuarios-header {
+            margin-bottom: 1rem;
+        }
+
+        .header-text h1 {
+            font-size: 1.3rem;
+        }
+
+        .header-subtitle {
+            font-size: 0.85rem;
+        }
+
+        .usuarios-section {
+            padding: 0.75rem;
+            border-radius: 10px;
+        }
+
+        /* Cards ajustados para mobile pequeno */
+        .card-usuario {
+            padding: 0.875rem;
+            margin-bottom: 0.875rem;
+        }
+
+        .card-usuario-nome {
+            font-size: 0.95rem;
+        }
+
+        .card-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .card-badges {
+            width: 100%;
+        }
+
+        .card-label {
+            font-size: 0.85rem;
+        }
+
+        .card-value {
+            font-size: 0.85rem;
+        }
+
+        .btn-acao-card {
+            padding: 0.65rem 0.875rem;
+            font-size: 0.85rem;
+        }
+
+        .acao-texto {
+            font-size: 0.85rem;
+        }
+
+        .sem-dados {
+            padding: 3rem 1.5rem;
+            font-size: 1rem;
+        }
+
+        .sem-dados-icon {
+            font-size: 3rem;
+        }
+
+        .modal-content {
+            width: 98%;
+            margin: 2% auto;
+            border-radius: 12px;
+        }
+
+        .modal-header {
+            padding: 1rem 1.25rem;
+        }
+
+        .modal-header h2 {
+            font-size: 1.2rem;
+        }
+
+        .btn-fechar-modal {
+            width: 28px;
+            height: 28px;
+            font-size: 1.5rem;
+        }
+
+        .modal-form {
+            padding: 1.25rem;
+        }
+
+        .modal-form .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .modal-form label {
+            font-size: 0.85rem;
+        }
+
+        .modal-form .form-input {
+            padding: 0.75rem;
+            font-size: 0.9rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function abrirModalTrocarSenha(userId, username) {
+        const modal = document.getElementById('modalTrocarSenha');
+        const form = document.getElementById('formTrocarSenha');
+        const usuarioNome = document.getElementById('usuario_nome');
+        
+        usuarioNome.value = username;
+        form.action = '/configuracao/trocar-senha-usuario/' + userId + '/';
+        modal.style.display = 'block';
+    }
+
+    function fecharModalTrocarSenha() {
+        const modal = document.getElementById('modalTrocarSenha');
+        const form = document.getElementById('formTrocarSenha');
+        
+        modal.style.display = 'none';
+        form.reset();
+    }
+
+    // Fechar modal ao clicar fora
+    window.onclick = function(event) {
+        const modal = document.getElementById('modalTrocarSenha');
+        if (event.target == modal) {
+            fecharModalTrocarSenha();
+        }
+    }
+
+    // Fechar modal com ESC
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            fecharModalTrocarSenha();
+        }
+    });
+</script>
+{% endblock %}

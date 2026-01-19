@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- ============================================
+         TÍTULO DA PÁGINA
+         ============================================
+         Block para definir o título de cada página
+    -->
+    <title>{% block title %}Sistema de Lavagem - CyberClean Car{% endblock %}</title>
+    
+    <!-- Google Fonts - Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- ============================================
+         CSS ADICIONAL POR PÁGINA
+         ============================================
+         Block para adicionar CSS específico de cada página
+    -->
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- ============================================
+         HEADER
+         ============================================
+         Cabeçalho do site (pode ser usado para logo, etc)
+    -->
+    <header>
+        <!-- Header pode ser expandido no futuro -->
+    </header>
+
+    <!-- ============================================
+         MENU DE NAVEGAÇÃO
+         ============================================
+         Barra de navegação principal do sistema
+    -->
+    <nav class="menu">
+        <button class="menu-toggle" aria-label="Abrir menu de navegação" aria-expanded="false">
+            <span class="menu-icon">☰</span>
+        </button>
+        <ul class="nav-links">
+            {% if user.is_superuser %}
+                <li><a href="{% url 'home' %}" class="{% if pagina_ativa|default:'' == 'home' %}active{% endif %}">CyberClean Car</a></li>
+            {% endif %}
+            <li><a href="{% url 'agendamento' %}" class="{% if pagina_ativa|default:'' == 'agendar' %}active{% endif %}">Agendar</a></li>
+            <li><a href="{% url 'todos_agendamentos' %}" class="{% if pagina_ativa|default:'' == 'agendamentos' %}active{% endif %}">Agendamentos</a></li>
+            {% if user.is_staff %}
+                <li><a href="{% url 'historico_agendamentos' %}" class="{% if pagina_ativa|default:'' == 'historico' %}active{% endif %}">Histórico</a></li>
+            {% endif %}
+            {% if user.is_superuser %}
+                <li><a href="{% url 'calendario' %}" class="{% if pagina_ativa|default:'' == 'calendario' %}active{% endif %}">Calendário</a></li>
+                <li><a href="{% url 'financeiro' %}" class="{% if pagina_ativa|default:'' == 'financeiro' %}active{% endif %}">Financeiro</a></li>
+                <li><a href="{% url 'configuracao' %}" class="{% if pagina_ativa|default:'' == 'configuracao' %}active{% endif %}">Configurações</a></li>
+            {% endif %}
+            <li><a href="{% url 'logout' %}">Sair</a></li>
+        </ul>
+    </nav>
+
+    <!-- ============================================
+         CONTEÚDO PRINCIPAL
+         ============================================
+         Block para o conteúdo específico de cada página
+    -->
+    <main class="conteudo">
+        {% block content %}
+        <!-- O conteúdo específico de cada página será inserido aqui -->
+        {% endblock %}
+    </main>
+
+    <!-- ============================================
+         RODAPÉ
+         ============================================
+         Rodapé do site
+    -->
+    <footer>
+        <p>&copy; {% now "Y" %} CyberClean Car - Sistema de Lavagem. Todos os direitos reservados.</p>
+    </footer>
+
+    <!-- ============================================
+         CSS GLOBAL
+         ============================================
+         Estilos globais aplicados a todas as páginas
+    -->
+    <style>
+        /* ============================================
+           RESET BÁSICO
+           ============================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ============================================
+           CORPO DA PÁGINA
+           ============================================
+           Fundo preto, fonte Poppins, layout flex
+        */
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #000000;
+            color: #ffffff;
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ============================================
+           HEADER
+           ============================================
+           Cabeçalho do site (preparado para expansão)
+        */
+        header {
+            /* Pode ser expandido no futuro */
+        }
+
+        /* ============================================
+           MENU DE NAVEGAÇÃO
+           ============================================
+           Barra de navegação com links laranja
+        */
+        nav {
+            background-color: #1a1a1a;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: #ff7a00;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            line-height: 1;
+            transition: all 0.3s ease;
+        }
+
+        .menu-toggle:hover {
+            color: #e66a00;
+        }
+
+        .menu-toggle:focus {
+            outline: 2px solid #ff7a00;
+            outline-offset: 2px;
+        }
+
+        nav ul {
+            list-style: none;
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        nav ul li a {
+            color: #ff7a00;
+            text-decoration: none;
+            font-size: 1rem;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        nav ul li a:hover {
+            background-color: rgba(255, 122, 0, 0.1);
+            color: #ff7a00;
+        }
+
+        nav ul li a.active {
+            background-color: #ff7a00;
+            color: #000000;
+            font-weight: 600;
+        }
+
+        nav ul li a.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 3px;
+            background-color: #000000;
+            border-radius: 2px 2px 0 0;
+        }
+
+        /* ============================================
+           CONTEÚDO PRINCIPAL
+           ============================================
+           Área principal onde o conteúdo é inserido
+        */
+        .conteudo {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* ============================================
+           TÍTULOS
+           ============================================
+           Estilos para títulos H1 e H2
+        */
+        h1 {
+            color: #ff7a00;
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        h2 {
+            color: #ffffff;
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        h3 {
+            color: #ffffff;
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        /* ============================================
+           PARÁGRAFOS E TEXTOS
+           ============================================
+        */
+        p {
+            color: #b0b0b0;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        /* ============================================
+           LINKS
+           ============================================
+        */
+        a {
+            color: #ff7a00;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        a:hover {
+            color: #e66a00;
+        }
+
+        /* ============================================
+           RODAPÉ
+           ============================================
+           Rodapé discreto no final da página
+        */
+        footer {
+            background-color: #1a1a1a;
+            padding: 1.5rem;
+            text-align: center;
+            color: #666666;
+            font-size: 0.85rem;
+            margin-top: auto;
+        }
+
+        footer p {
+            color: #666666;
+            margin: 0;
+        }
+
+        /* ============================================
+           UTILITÁRIOS GLOBAIS
+           ============================================
+           Classes auxiliares para uso em qualquer página
+        */
+
+        /* Card genérico */
+        .card {
+            background-color: #2d2d2d;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #3d3d3d;
+        }
+
+        .card-header h2 {
+            color: #ff7a00;
+            font-size: 1.1rem;
+            margin: 0;
+        }
+
+        .card-body {
+            width: 100%;
+        }
+
+        /* Botões */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background-color: #ff7a00;
+            color: #000000;
+        }
+
+        .btn-primary:hover {
+            background-color: #e66a00;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 122, 0, 0.4);
+        }
+
+        .btn-secondary {
+            background-color: #3d3d3d;
+            color: #ffffff;
+        }
+
+        .btn-secondary:hover {
+            background-color: #4d4d4d;
+        }
+
+        /* Badges de Status */
+        .status-badge {
+            padding: 0.4rem 0.8rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+
+        .status-agendado {
+            background-color: #3d3d3d;
+            color: #b0b0b0;
+        }
+
+        .status-confirmado {
+            background-color: #1a4d1a;
+            color: #4ade80;
+        }
+
+        .status-em_andamento {
+            background-color: #4d3d1a;
+            color: #ffb84d;
+        }
+
+        .status-concluido {
+            background-color: #1a4d3d;
+            color: #4ade80;
+        }
+
+        .status-cancelado {
+            background-color: #4d1a1a;
+            color: #ff6b6b;
+        }
+
+        /* Tabelas */
+        .tabela-container {
+            background-color: #2d2d2d;
+            border-radius: 10px;
+            padding: 1.5rem;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+        }
+
+        table thead {
+            background-color: #1a1a1a;
+        }
+
+        table th {
+            color: #ff7a00;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            border-bottom: 2px solid #ff7a00;
+        }
+
+        table td {
+            padding: 1rem;
+            border-bottom: 1px solid #3d3d3d;
+            color: #e0e0e0;
+        }
+
+        table tbody tr:hover {
+            background-color: #252525;
+        }
+
+        table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Formulários */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            color: #b0b0b0;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #3d3d3d;
+            border-radius: 8px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.95rem;
+            color: #ffffff;
+            background-color: #1a1a1a;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #ff7a00;
+            box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        /* Mensagens */
+        .mensagem {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .mensagem-sucesso {
+            background-color: #1a4d3d;
+            color: #4ade80;
+            border-left: 4px solid #4ade80;
+        }
+
+        .mensagem-erro {
+            background-color: #4d1a1a;
+            color: #ff6b6b;
+            border-left: 4px solid #ff6b6b;
+        }
+
+        .mensagem-info {
+            background-color: #1a3d4d;
+            color: #6bb6ff;
+            border-left: 4px solid #6bb6ff;
+        }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .grid-2 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .grid-3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .grid-4 {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        /* Flex Layout */
+        .flex {
+            display: flex;
+        }
+
+        .flex-between {
+            justify-content: space-between;
+        }
+
+        .flex-center {
+            justify-content: center;
+            align-items: center;
+        }
+
+        .flex-gap {
+            gap: 1rem;
+        }
+
+        /* ============================================
+           RESPONSIVO
+           ============================================
+           Ajustes para dispositivos móveis
+        */
+        @media (max-width: 768px) {
+            nav {
+                padding: 0.75rem 1rem;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
+            .nav-links {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background-color: #1a1a1a;
+                flex-direction: column;
+                justify-content: flex-start;
+                align-items: stretch;
+                padding: 4rem 1rem 1rem;
+                gap: 0;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+                z-index: 999;
+                overflow-y: auto;
+            }
+
+            .nav-links.open {
+                transform: translateX(0);
+            }
+
+            .nav-links li {
+                width: 100%;
+                border-bottom: 1px solid #3d3d3d;
+            }
+
+            .nav-links li:last-child {
+                border-bottom: none;
+            }
+
+            .nav-links li a {
+                display: block;
+                width: 100%;
+                font-size: 1rem;
+                padding: 1rem;
+                text-align: left;
+                border-radius: 0;
+            }
+
+            .nav-links li a.active::after {
+                display: none;
+            }
+
+            .nav-links li a.active {
+                background-color: #ff7a00;
+                color: #000000;
+                font-weight: 600;
+            }
+
+            .conteudo {
+                padding: 1.5rem 1rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            h2 {
+                font-size: 1.2rem;
+            }
+
+            .grid-2,
+            .grid-3,
+            .grid-4 {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            nav {
+                padding: 0.5rem 0.75rem;
+            }
+
+            .nav-links li a {
+                font-size: 0.95rem;
+                padding: 0.875rem;
+            }
+
+            h1 {
+                font-size: 1.3rem;
+            }
+
+            h2 {
+                font-size: 1.1rem;
+            }
+
+            .btn {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+
+    <!-- ============================================
+         JAVASCRIPT DO MENU HAMBÚRGUER
+         ============================================
+         Toggle do menu mobile
+    -->
+    <script>
+        (function() {
+            const menuToggle = document.querySelector('.menu-toggle');
+            const navLinks = document.querySelector('.nav-links');
+            const navLinksItems = document.querySelectorAll('.nav-links a');
+
+            if (menuToggle && navLinks) {
+                function toggleMenu() {
+                    const isOpen = navLinks.classList.contains('open');
+                    navLinks.classList.toggle('open');
+                    menuToggle.setAttribute('aria-expanded', !isOpen);
+                }
+
+                menuToggle.addEventListener('click', toggleMenu);
+
+                navLinksItems.forEach(function(link) {
+                    link.addEventListener('click', function() {
+                        navLinks.classList.remove('open');
+                        menuToggle.setAttribute('aria-expanded', 'false');
+                    });
+                });
+
+                document.addEventListener('click', function(event) {
+                    const isClickInsideNav = navLinks.contains(event.target);
+                    const isClickOnToggle = menuToggle.contains(event.target);
+                    
+                    if (!isClickInsideNav && !isClickOnToggle && navLinks.classList.contains('open')) {
+                        navLinks.classList.remove('open');
+                        menuToggle.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            }
+        })();
+    </script>
+
+    <!-- ============================================
+         JAVASCRIPT ADICIONAL POR PÁGINA
+         ============================================
+         Block para adicionar JavaScript específico de cada página
+    -->
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
