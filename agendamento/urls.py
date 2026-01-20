@@ -26,4 +26,6 @@ urlpatterns = [
     path('configuracao/ativar-desativar-usuario/<int:user_id>/', views.ativar_desativar_usuario, name='ativar_desativar_usuario'),
     path('historico-agendamentos/', views.historico_agendamentos, name='historico_agendamentos'),
     path('api/historico-agendamentos/', views.api_historico_agendamentos, name='api_historico_agendamentos'),
+    path('historico-agendamentos/excluir/<int:agendamento_id>/', views.excluir_agendamento_historico, name='excluir_agendamento_historico'),
+    path('historico-agendamentos/excluir-todos/', views.excluir_todos_historico, name='excluir_todos_historico'),
 ]

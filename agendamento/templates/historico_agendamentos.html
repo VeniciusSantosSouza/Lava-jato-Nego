@@ -63,6 +63,14 @@
             <span id="total-resultados" class="total-badge">0</span>
             <span class="resultados-info">(5 por página)</span>
         </h2>
+        <form id="form-excluir-todos" method="post" style="display: inline-block;">
+            {% csrf_token %}
+            <input type="hidden" name="confirmacao" value="CONFIRMAR">
+            <button type="button" id="btn-excluir-todos" class="btn-excluir-todos">
+                <span class="btn-icon">🗑️</span>
+                Excluir Todos
+            </button>
+        </form>
     </div>
     
     <div id="loading-indicator" class="loading-indicator" style="display: none;">
@@ -84,6 +92,7 @@
                     <th>Data e Hora</th>
                     <th>Valor</th>
                     <th>Status</th>
+                    <th>Ações</th>
                 </tr>
             </thead>
             <tbody id="tbody-agendamentos">
@@ -275,6 +284,14 @@
         gap: 1rem;
     }
 
+    .resultados-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
     .resultados-header h2 {
         color: #ff7a00;
         font-size: 1.5rem;
@@ -283,6 +300,58 @@
         align-items: center;
         gap: 0.75rem;
         margin: 0;
+    }
+
+    .btn-excluir-todos {
+        padding: 0.75rem 1.5rem;
+        background: linear-gradient(135deg, #ff6b6b 0%, #ff5252 100%);
+        color: #ffffff;
+        border: none;
+        border-radius: 8px;
+        font-family: 'Poppins', sans-serif;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .btn-excluir-todos:hover {
+        background: linear-gradient(135deg, #ff5252 0%, #ff3838 100%);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(255, 107, 107, 0.4);
+    }
+
+    .btn-excluir {
+        padding: 0.5rem 1rem;
+        background: linear-gradient(135deg, #ff6b6b 0%, #ff5252 100%);
+        color: #ffffff;
+        border: none;
+        border-radius: 6px;
+        font-family: 'Poppins', sans-serif;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .btn-excluir:hover {
+        background: linear-gradient(135deg, #ff5252 0%, #ff3838 100%);
+        transform: translateY(-1px);
+        box-shadow: 0 2px 8px rgba(255, 107, 107, 0.3);
+    }
+
+    .btn-excluir:disabled {
+        background: linear-gradient(135deg, #3d3d3d 0%, #2d2d2d 100%);
+        color: #666666;
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    .acoes-cell {
+        text-align: center;
     }
 
     .resultados-icon {
@@ -598,6 +667,26 @@
     let timeoutId = null;
     let paginaAtual = 1;
     const API_URL = '{% url "api_historico_agendamentos" %}';
+    const EXCLUIR_INDIVIDUAL_URL_TEMPLATE = '{% url "excluir_agendamento_historico" 0 %}';
+    const EXCLUIR_TODOS_URL = '{% url "excluir_todos_historico" %}';
+    
+    function getExcluirUrl(agendamentoId) {
+        return EXCLUIR_INDIVIDUAL_URL_TEMPLATE.replace('/0/', `/${agendamentoId}/`);
+    }
+    
+    function getCsrfToken() {
+        let token = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (!token) {
+            token = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        }
+        if (!token) {
+            const form = document.getElementById('form-excluir-todos');
+            if (form) {
+                token = form.querySelector('[name=csrfmiddlewaretoken]');
+            }
+        }
+        return token ? token.value : '';
+    }
     
     const formFiltros = document.getElementById('form-filtros');
     const tbodyAgendamentos = document.getElementById('tbody-agendamentos');
@@ -630,6 +719,7 @@
     
     function criarLinhaTabela(agendamento) {
         const tr = document.createElement('tr');
+        tr.setAttribute('data-id', agendamento.id);
         tr.innerHTML = `
             <td>${escapeHtml(agendamento.cliente_nome)}</td>
             <td>${escapeHtml(agendamento.cliente_whatsapp)}</td>
@@ -640,6 +730,11 @@
                     ${formatarStatus(agendamento.status)}
                 </span>
             </td>
+            <td class="acoes-cell">
+                <button type="button" class="btn-excluir" data-id="${agendamento.id}" onclick="excluirAgendamento(${agendamento.id}, this)">
+                    Excluir
+                </button>
+            </td>
         `;
         return tr;
     }
@@ -647,6 +742,7 @@
     function criarCard(agendamento) {
         const card = document.createElement('div');
         card.className = 'card-agendamento';
+        card.setAttribute('data-id', agendamento.id);
         card.innerHTML = `
             <div class="card-agendamento-header">
                 <div>
@@ -667,6 +763,11 @@
             <div class="card-info-row">
                 <span class="card-info-label">Valor:</span>
                 <span class="card-info-value valor">R$ ${formatarMoeda(agendamento.valor_lavagem)}</span>
+            </div>
+            <div class="card-info-row" style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #3d3d3d;">
+                <button type="button" class="btn-excluir" data-id="${agendamento.id}" onclick="excluirAgendamento(${agendamento.id}, this)" style="width: 100%;">
+                    Excluir
+                </button>
             </div>
         `;
         return card;
@@ -799,6 +900,149 @@
         if (tbodyAgendamentos.children.length > 0 || cardsContainer.children.length > 0) {
             buscarAgendamentos(paginaAtual);
         }
+    });
+    
+    function excluirAgendamento(agendamentoId, btnElement) {
+        if (!confirm('Tem certeza que deseja excluir este agendamento do histórico?')) {
+            return;
+        }
+        
+        const btn = btnElement || document.querySelector(`button.btn-excluir[data-id="${agendamentoId}"]`);
+        if (!btn) {
+            alert('Erro ao encontrar botão de exclusão.');
+            return;
+        }
+        
+        const originalText = btn.textContent;
+        
+        btn.disabled = true;
+        btn.textContent = 'Excluindo...';
+        
+        const csrfToken = getCsrfToken();
+        if (!csrfToken) {
+            alert('Erro: Token CSRF não encontrado. Recarregue a página e tente novamente.');
+            btn.disabled = false;
+            btn.textContent = originalText;
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('csrfmiddlewaretoken', csrfToken);
+        
+        const urlExclusao = getExcluirUrl(agendamentoId);
+        console.log('URL de exclusão:', urlExclusao);
+        console.log('CSRF Token:', csrfToken ? 'Encontrado' : 'Não encontrado');
+        
+        fetch(urlExclusao, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': csrfToken
+            },
+            credentials: 'same-origin'
+        })
+        .then(response => {
+            console.log('Response status:', response.status);
+            if (!response.ok) {
+                return response.json().then(data => {
+                    console.error('Erro na resposta:', data);
+                    throw new Error(data.error || `Erro HTTP: ${response.status}`);
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                buscarAgendamentos(paginaAtual);
+                const mensagensContainer = document.querySelector('.mensagens');
+                if (mensagensContainer) {
+                    const mensagemDiv = document.createElement('div');
+                    mensagemDiv.className = 'mensagem mensagem-success';
+                    mensagemDiv.innerHTML = `
+                        <span class="mensagem-icon">✓</span>
+                        <span class="mensagem-texto">${escapeHtml(data.message)}</span>
+                    `;
+                    mensagensContainer.appendChild(mensagemDiv);
+                    setTimeout(() => mensagemDiv.remove(), 5000);
+                }
+            } else {
+                alert('Erro: ' + (data.error || 'Erro ao excluir agendamento'));
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        })
+        .catch(error => {
+            console.error('Erro:', error);
+            alert('Erro ao excluir agendamento: ' + error.message);
+            btn.disabled = false;
+            btn.textContent = originalText;
+        });
+    }
+    
+    window.excluirAgendamento = excluirAgendamento;
+    
+    const btnExcluirTodos = document.getElementById('btn-excluir-todos');
+    const formExcluirTodos = document.getElementById('form-excluir-todos');
+    
+    btnExcluirTodos.addEventListener('click', function() {
+        const total = parseInt(totalResultados.textContent) || 0;
+        
+        if (total === 0) {
+            alert('Não há agendamentos históricos para excluir.');
+            return;
+        }
+        
+        if (!confirm(`ATENÇÃO: Esta ação irá excluir TODOS os ${total} agendamento(s) histórico(s).\n\nEsta ação não pode ser desfeita.\n\nDigite "CONFIRMAR" para continuar.`)) {
+            return;
+        }
+        
+        const confirmacao = prompt('Digite "CONFIRMAR" para excluir todos os agendamentos históricos:');
+        
+        if (confirmacao !== 'CONFIRMAR') {
+            alert('Confirmação cancelada. Nenhum agendamento foi excluído.');
+            return;
+        }
+        
+        btnExcluirTodos.disabled = true;
+        btnExcluirTodos.innerHTML = '<span class="btn-icon">⏳</span> Excluindo...';
+        
+        const formData = new FormData(formExcluirTodos);
+        
+        fetch(EXCLUIR_TODOS_URL, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                buscarAgendamentos(1);
+                const mensagensContainer = document.querySelector('.mensagens');
+                if (mensagensContainer) {
+                    const mensagemDiv = document.createElement('div');
+                    mensagemDiv.className = 'mensagem mensagem-success';
+                    mensagemDiv.innerHTML = `
+                        <span class="mensagem-icon">✓</span>
+                        <span class="mensagem-texto">${escapeHtml(data.message)}</span>
+                    `;
+                    mensagensContainer.appendChild(mensagemDiv);
+                    setTimeout(() => mensagemDiv.remove(), 5000);
+                }
+            } else {
+                alert('Erro: ' + (data.error || 'Erro ao excluir agendamentos'));
+            }
+            btnExcluirTodos.disabled = false;
+            btnExcluirTodos.innerHTML = '<span class="btn-icon">🗑️</span> Excluir Todos';
+        })
+        .catch(error => {
+            console.error('Erro:', error);
+            alert('Erro ao excluir agendamentos. Tente novamente.');
+            btnExcluirTodos.disabled = false;
+            btnExcluirTodos.innerHTML = '<span class="btn-icon">🗑️</span> Excluir Todos';
+        });
     });
     
     buscarAgendamentos(1);

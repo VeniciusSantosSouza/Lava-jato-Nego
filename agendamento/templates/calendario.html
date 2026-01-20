@@ -22,7 +22,7 @@
                 <option value="11" {% if mes_selecionado == 11 %}selected{% endif %}>Novembro</option>
                 <option value="12" {% if mes_selecionado == 12 %}selected{% endif %}>Dezembro</option>
             </select>
-            <input type="number" name="ano" value="{{ ano_selecionado }}" min="2020" max="2100" id="anoInput">
+            <input type="number" name="ano" value="{{ ano_selecionado }}" min="2026" max="2100" id="anoInput">
             <button type="submit">Filtrar</button>
         </form>
         <h2>{{ mes_nome }} de {{ ano_selecionado }}</h2>

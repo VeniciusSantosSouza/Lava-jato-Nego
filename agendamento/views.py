@@ -3,7 +3,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import JsonResponse, HttpResponseBadRequest
-from django.db.models import Sum, Case, When, IntegerField, Count
+from django.db.models import Sum, Case, When, IntegerField, Count, Q
 from django.db import transaction
 from django.utils import timezone
 from django.utils.html import escape
@@ -154,6 +154,7 @@ def home(request):
         data_agendamento__gte=inicio_dia,
         data_agendamento__lte=fim_dia
     ).aggregate(total=Sum('valor_lavagem'))['total'] or 0
+    # Nota: Não filtra por excluido=False para preservar valores financeiros mesmo após exclusão lógica
 
     agendamentos = Agendamento.objects.filter(
         status='agendado',
@@ -420,6 +421,7 @@ def financeiro(request):
     fim_mes_dt = timezone.make_aware(datetime.combine(fim_mes, datetime.max.time()))
 
     # Calcular totais do período selecionado (mês/ano)
+    # Nota: Não filtra por excluido=False para preservar valores financeiros mesmo após exclusão lógica
     total_faturado = Agendamento.objects.filter(
         status='concluido',
         data_agendamento__gte=inicio_mes_dt,
@@ -555,6 +557,7 @@ def finalizar_ano(request):
                 inicio_ano = timezone.make_aware(datetime.combine(date(ano_selecionado, 1, 1), datetime.min.time()))
                 fim_ano = timezone.make_aware(datetime.combine(date(ano_selecionado, 12, 31), datetime.max.time()))
                 
+                # Nota: Não filtra por excluido=False para preservar valores financeiros mesmo após exclusão lógica
                 total_lavagens = Agendamento.objects.filter(
                     status='concluido',
                     data_agendamento__gte=inicio_ano,
@@ -622,6 +625,7 @@ def fechamento_anual(request):
         inicio_ano = timezone.make_aware(datetime.combine(date(fechamento.ano, 1, 1), datetime.min.time()))
         fim_ano = timezone.make_aware(datetime.combine(date(fechamento.ano, 12, 31), datetime.max.time()))
         
+        # Nota: Não filtra por excluido=False para preservar valores financeiros mesmo após exclusão lógica
         valor_total_lavagens = Agendamento.objects.filter(
             status='concluido',
             data_agendamento__gte=inicio_ano,
@@ -674,6 +678,7 @@ def fechamento_anual_pdf(request):
         inicio_ano = timezone.make_aware(datetime.combine(date(fechamento.ano, 1, 1), datetime.min.time()))
         fim_ano = timezone.make_aware(datetime.combine(date(fechamento.ano, 12, 31), datetime.max.time()))
         
+        # Nota: Não filtra por excluido=False para preservar valores financeiros mesmo após exclusão lógica
         valor_total_lavagens = Agendamento.objects.filter(
             status='concluido',
             data_agendamento__gte=inicio_ano,
@@ -709,18 +714,21 @@ def calendario(request):
     mes_filtro = request.GET.get('mes', None)
     ano_filtro = request.GET.get('ano', None)
     
+    # Ano padrão: 2026 ou o ano atual, o que for maior
+    ano_padrao = max(2026, hoje.year)
+    
     try:
         mes_selecionado = int(mes_filtro) if mes_filtro else hoje.month
-        ano_selecionado = int(ano_filtro) if ano_filtro else hoje.year
+        ano_selecionado = int(ano_filtro) if ano_filtro else ano_padrao
         
         # Validar valores
         if mes_selecionado < 1 or mes_selecionado > 12:
             mes_selecionado = hoje.month
-        if ano_selecionado < 2000 or ano_selecionado > 2100:
-            ano_selecionado = hoje.year
+        if ano_selecionado < 2026 or ano_selecionado > 2100:
+            ano_selecionado = ano_padrao
     except (ValueError, TypeError):
         mes_selecionado = hoje.month
-        ano_selecionado = hoje.year
+        ano_selecionado = ano_padrao
     
     primeiro_dia = date(ano_selecionado, mes_selecionado, 1)
     if mes_selecionado == 12:
@@ -738,10 +746,10 @@ def calendario(request):
     
     agendamentos_por_data = defaultdict(int)
     for agendamento in agendamentos_mes:
-        data_agendamento = agendamento.data_agendamento.date()
-        agendamentos_por_data[data_agendamento.isoformat()] += 1
+        data_agendamento_local = timezone.localtime(agendamento.data_agendamento).date()
+        agendamentos_por_data[data_agendamento_local.isoformat()] += 1
     
-    primeiro_dia_semana = primeiro_dia.weekday()
+    primeiro_dia_semana = (primeiro_dia.weekday() + 1) % 7
     
     dias_calendario = []
     for i in range(primeiro_dia_semana):
@@ -796,8 +804,8 @@ def agendamentos_por_data(request):
     except ValueError:
         return JsonResponse({'error': 'Data inválida'}, status=400)
     
-    inicio_dia = timezone.make_aware(datetime.combine(data_selecionada, datetime.min.time()))
-    fim_dia = timezone.make_aware(datetime.combine(data_selecionada, datetime.max.time()))
+    inicio_dia = timezone.make_aware(datetime.combine(data_selecionada, datetime.min.time()), timezone.get_current_timezone())
+    fim_dia = timezone.make_aware(datetime.combine(data_selecionada, datetime.max.time()), timezone.get_current_timezone())
     
     agendamentos = Agendamento.objects.filter(
         data_agendamento__gte=inicio_dia,
@@ -806,11 +814,12 @@ def agendamentos_por_data(request):
     
     agendamentos_list = []
     for agendamento in agendamentos:
+        data_agendamento_local = timezone.localtime(agendamento.data_agendamento)
         agendamentos_list.append({
             'id': agendamento.id,
             'cliente_nome': agendamento.get_nome_display(),
             'cliente_whatsapp': agendamento.cliente.whatsapp or 'Não informado',
-            'horario': agendamento.data_agendamento.strftime('%H:%M'),
+            'horario': data_agendamento_local.strftime('%H:%M'),
             'valor': f"{agendamento.valor_lavagem:.2f}",
             'status': agendamento.status,
             'status_display': agendamento.get_status_display()
@@ -916,6 +925,7 @@ def api_historico_agendamentos(request):
     """
     API para buscar histórico de agendamentos concluídos.
     Acessível APENAS para administradores (superuser).
+    Lista todos os agendamentos com status='concluido'.
     """
     if request.method != 'GET':
         return JsonResponse({'error': 'Método não permitido'}, status=405)
@@ -935,22 +945,22 @@ def api_historico_agendamentos(request):
         status='concluido'
     ).select_related('cliente')
     
-    if filtro_cliente:
-        agendamentos_query = agendamentos_query.filter(
-            cliente__nome__icontains=filtro_cliente
-        )
-    
     if filtro_data:
         try:
             data_filtro = date.fromisoformat(filtro_data)
-            inicio_dia = timezone.make_aware(datetime.combine(data_filtro, datetime.min.time()))
-            fim_dia = timezone.make_aware(datetime.combine(data_filtro, datetime.max.time()))
+            inicio_dia = timezone.make_aware(datetime.combine(data_filtro, datetime.min.time()), timezone.get_current_timezone())
+            fim_dia = timezone.make_aware(datetime.combine(data_filtro, datetime.max.time()), timezone.get_current_timezone())
             agendamentos_query = agendamentos_query.filter(
                 data_agendamento__gte=inicio_dia,
                 data_agendamento__lte=fim_dia
             )
         except ValueError:
             pass
+    
+    if filtro_cliente:
+        agendamentos_query = agendamentos_query.filter(
+            cliente__nome__icontains=filtro_cliente
+        )
     
     agendamentos_query = agendamentos_query.order_by('-data_agendamento')
     
@@ -965,12 +975,13 @@ def api_historico_agendamentos(request):
     
     agendamentos_json = []
     for agendamento in agendamentos_page:
+        data_agendamento_local = timezone.localtime(agendamento.data_agendamento)
         agendamentos_json.append({
             'id': agendamento.id,
             'cliente_nome': agendamento.get_nome_display(),
             'cliente_whatsapp': agendamento.cliente.whatsapp or 'Não informado',
             'valor_lavagem': str(agendamento.valor_lavagem),
-            'data_agendamento': agendamento.data_agendamento.strftime('%d/%m/%Y %H:%M'),
+            'data_agendamento': data_agendamento_local.strftime('%d/%m/%Y %H:%M'),
             'status': agendamento.status,
             'status_display': agendamento.get_status_display()
         })
@@ -985,6 +996,119 @@ def api_historico_agendamentos(request):
         'pagina_anterior': agendamentos_page.previous_page_number() if agendamentos_page.has_previous() else None,
         'pagina_proxima': agendamentos_page.next_page_number() if agendamentos_page.has_next() else None
     })
+
+
+@login_required
+@user_passes_test(is_admin)
+def excluir_agendamento_historico(request, agendamento_id):
+    """
+    Exclui fisicamente um agendamento individual do histórico.
+    Acessível APENAS para administradores (superuser).
+    Remove o registro do banco de dados.
+    
+    Regras de validação:
+    - Apenas status='concluido'
+    - Data anterior ao mês atual
+    - Não vinculado a fechamento anual
+    """
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Método não permitido'}, status=405)
+    
+    try:
+        agendamento = Agendamento.objects.get(id=agendamento_id)
+        
+        if agendamento.status != 'concluido':
+            return JsonResponse({'error': 'Apenas agendamentos concluídos podem ser excluídos do histórico'}, status=400)
+        
+        hoje = timezone.localdate()
+        inicio_mes_atual = date(hoje.year, hoje.month, 1)
+        inicio_mes_atual_dt = timezone.make_aware(datetime.combine(inicio_mes_atual, datetime.min.time()), timezone.get_current_timezone())
+        
+        data_agendamento_local = timezone.localtime(agendamento.data_agendamento)
+        data_agendamento_date = data_agendamento_local.date()
+        
+        if data_agendamento_date >= inicio_mes_atual:
+            return JsonResponse({'error': 'Apenas agendamentos de meses anteriores podem ser excluídos'}, status=400)
+        
+        ano_agendamento = data_agendamento_date.year
+        if FechamentoAnual.objects.filter(ano=ano_agendamento).exists():
+            return JsonResponse({'error': 'Não é possível excluir agendamentos de anos com fechamento anual realizado'}, status=400)
+        
+        cliente_nome = agendamento.get_nome_display()
+        agendamento.delete()
+        
+        return JsonResponse({
+            'success': True,
+            'message': f'Agendamento de {escape(cliente_nome)} excluído do histórico com sucesso!'
+        })
+    except Agendamento.DoesNotExist:
+        return JsonResponse({'error': 'Agendamento não encontrado'}, status=404)
+    except Exception as e:
+        return JsonResponse({'error': f'Erro ao excluir agendamento: {str(e)}'}, status=500)
+
+
+@login_required
+@user_passes_test(is_admin)
+def excluir_todos_historico(request):
+    """
+    Exclui fisicamente todos os agendamentos do histórico.
+    Acessível APENAS para administradores (superuser).
+    Requer confirmação via POST.
+    Remove os registros do banco de dados.
+    
+    Regras de validação:
+    - Apenas status='concluido'
+    - Data anterior ao mês atual
+    - Não vinculados a fechamentos anuais
+    """
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Método não permitido'}, status=405)
+    
+    confirmacao = request.POST.get('confirmacao', '').strip()
+    
+    if confirmacao != 'CONFIRMAR':
+        return JsonResponse({'error': 'Confirmação necessária para excluir todos os registros'}, status=400)
+    
+    try:
+        hoje = timezone.localdate()
+        inicio_mes_atual = date(hoje.year, hoje.month, 1)
+        inicio_mes_atual_dt = timezone.make_aware(datetime.combine(inicio_mes_atual, datetime.min.time()), timezone.get_current_timezone())
+        
+        anos_com_fechamento = set(FechamentoAnual.objects.values_list('ano', flat=True))
+        
+        agendamentos_historicos = Agendamento.objects.filter(
+            status='concluido',
+            data_agendamento__lt=inicio_mes_atual_dt
+        )
+        
+        if anos_com_fechamento:
+            filtros_ano = Q()
+            for ano in anos_com_fechamento:
+                inicio_ano = timezone.make_aware(datetime.combine(date(ano, 1, 1), datetime.min.time()), timezone.get_current_timezone())
+                fim_ano = timezone.make_aware(datetime.combine(date(ano, 12, 31), datetime.max.time()), timezone.get_current_timezone())
+                filtros_ano |= Q(data_agendamento__gte=inicio_ano, data_agendamento__lte=fim_ano)
+            
+            if filtros_ano:
+                agendamentos_historicos = agendamentos_historicos.exclude(filtros_ano)
+        
+        quantidade = agendamentos_historicos.count()
+        
+        if quantidade == 0:
+            return JsonResponse({
+                'success': True,
+                'message': 'Nenhum agendamento histórico elegível para exclusão encontrado.',
+                'quantidade': 0
+            })
+        
+        agendamentos_historicos.delete()
+        
+        return JsonResponse({
+            'success': True,
+            'message': f'{quantidade} agendamento(s) histórico(s) excluído(s) do banco de dados com sucesso!',
+            'quantidade': quantidade
+        })
+    except Exception as e:
+        return JsonResponse({'error': 'Erro ao excluir agendamentos históricos'}, status=500)
 
 
 @login_required

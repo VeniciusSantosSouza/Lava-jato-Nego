@@ -23,6 +23,7 @@ class Agendamento(models.Model):
     data_agendamento = models.DateTimeField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='agendado')
     observacoes = models.TextField(blank=True, null=True)
+    excluido = models.BooleanField(default=False, help_text='Indica se o agendamento foi excluído logicamente do histórico')
     data_criacao = models.DateTimeField(auto_now_add=True)
     data_atualizacao = models.DateTimeField(auto_now=True)
     
