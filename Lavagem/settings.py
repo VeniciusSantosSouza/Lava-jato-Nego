@@ -25,6 +25,7 @@ SECRET_KEY = 'django-insecure-5fvm%tet_7f=diq3@pjbsgj(nq90@afm!lf4_j39!#^q$hm9xf
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
+#ALLOWED_HOSTS = ['www.cyberclean.com.br']
 ALLOWED_HOSTS = ['*']
 
 

@@ -48,7 +48,7 @@
             {% endif %}
             <li><a href="{% url 'agendamento' %}" class="{% if pagina_ativa|default:'' == 'agendar' %}active{% endif %}">Agendar</a></li>
             <li><a href="{% url 'todos_agendamentos' %}" class="{% if pagina_ativa|default:'' == 'agendamentos' %}active{% endif %}">Agendamentos</a></li>
-            {% if user.is_staff %}
+            {% if user.is_superuser %}
                 <li><a href="{% url 'historico_agendamentos' %}" class="{% if pagina_ativa|default:'' == 'historico' %}active{% endif %}">Histórico</a></li>
             {% endif %}
             {% if user.is_superuser %}

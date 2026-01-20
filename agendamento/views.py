@@ -15,6 +15,7 @@ from decimal import Decimal, InvalidOperation
 from collections import defaultdict
 from .models import Cliente, Agendamento, EntradaManual, FechamentoAnual
 from .forms import CriarUsuarioForm
+from .services.pdf import gerar_pdf_fechamento_anual
 
 User = get_user_model()
 
@@ -644,6 +645,61 @@ def fechamento_anual(request):
 
 
 @login_required
+@user_passes_test(is_staff)
+def fechamento_anual_pdf(request):
+    """
+    Gera PDF do fechamento anual com os mesmos filtros da view principal
+    """
+    ano_filtro = request.GET.get('ano', None)
+    
+    fechamentos_query = FechamentoAnual.objects.all()
+    
+    if ano_filtro:
+        try:
+            ano_selecionado = int(ano_filtro)
+            # Validar intervalo
+            if 2000 <= ano_selecionado <= 2100:
+                fechamentos_query = fechamentos_query.filter(ano=ano_selecionado)
+            else:
+                ano_selecionado = None
+        except (ValueError, TypeError):
+            ano_selecionado = None
+    else:
+        ano_selecionado = None
+    
+    fechamentos = fechamentos_query.order_by('-ano')
+    
+    for fechamento in fechamentos:
+        # Calcular valor total das lavagens concluídas do ano
+        inicio_ano = timezone.make_aware(datetime.combine(date(fechamento.ano, 1, 1), datetime.min.time()))
+        fim_ano = timezone.make_aware(datetime.combine(date(fechamento.ano, 12, 31), datetime.max.time()))
+        
+        valor_total_lavagens = Agendamento.objects.filter(
+            status='concluido',
+            data_agendamento__gte=inicio_ano,
+            data_agendamento__lte=fim_ano
+        ).aggregate(total=Sum('valor_lavagem'))['total'] or Decimal('0.00')
+        
+        # Atribuir valor total das lavagens
+        fechamento.valor_total_lavagens = Decimal(str(valor_total_lavagens))
+        
+        # Total Geral do Ano = prefeitura + troca de óleo + valor das lavagens
+        fechamento.total_geral = fechamento.total_prefeitura + fechamento.total_troca_oleo + fechamento.valor_total_lavagens
+    
+    context = {
+        'fechamentos': fechamentos,
+        'ano_selecionado': ano_selecionado,
+        'data_geracao': timezone.now()
+    }
+    
+    try:
+        return gerar_pdf_fechamento_anual(context)
+    except Exception as e:
+        messages.error(request, f'Erro ao gerar PDF: {str(e)}')
+        return redirect('fechamento_anual')
+
+
+@login_required
 def calendario(request):
     # Redireciona Staff não-superuser
     if request.user.is_staff and not request.user.is_superuser:
@@ -837,8 +893,13 @@ def logout_view(request):
 
 
 @login_required
-@user_passes_test(is_staff)
+@user_passes_test(is_admin)
 def historico_agendamentos(request):
+    """
+    Página de histórico de agendamentos concluídos.
+    Acessível APENAS para administradores (superuser).
+    Bloqueia completamente usuários staff e comuns.
+    """
     agendamentos_iniciais = Agendamento.objects.filter(
         status='concluido'
     ).select_related('cliente').order_by('-data_agendamento')[:50]
@@ -850,8 +911,12 @@ def historico_agendamentos(request):
 
 
 @login_required
-@user_passes_test(is_staff)
+@user_passes_test(is_admin)
 def api_historico_agendamentos(request):
+    """
+    API para buscar histórico de agendamentos concluídos.
+    Acessível APENAS para administradores (superuser).
+    """
     if request.method != 'GET':
         return JsonResponse({'error': 'Método não permitido'}, status=405)
     

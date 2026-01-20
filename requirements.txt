@@ -1,0 +1,6 @@
+Django==4.1
+xhtml2pdf==0.2.17
+asgiref==3.8.1
+sqlparse==0.5.3
+pytz==2025.2
+tzdata==2025.2

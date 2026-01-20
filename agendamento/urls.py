@@ -15,6 +15,7 @@ urlpatterns = [
     path('incluir-entrada-manual/', views.incluir_entrada_manual, name='incluir_entrada_manual'),
     path('finalizar-ano/', views.finalizar_ano, name='finalizar_ano'),
     path('fechamento-anual/', views.fechamento_anual, name='fechamento_anual'),
+    path('fechamento-anual/pdf/', views.fechamento_anual_pdf, name='fechamento_anual_pdf'),
     path('calendario/', views.calendario, name='calendario'),
     path('api/agendamentos-por-data/', views.agendamentos_por_data, name='agendamentos_por_data'),
     path('configuracao/', views.configuracao, name='configuracao'),
